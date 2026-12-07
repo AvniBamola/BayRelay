@@ -120,16 +120,21 @@ async function approve(selected: Plan) {
     setSaving(false)
   }
 }
-  const westDelayed = options.some(
-  (option) => option.source === 'West Branch' && option.arrival === 840,
-)
+  const westOffer = options.find((option) => option.source === 'West Branch')
+const westDelayed = (westOffer?.arrival ?? 720) > 720
 
-async function runDemoAction(action: 'west-delay' | 'reset') {
+async function runDemoAction(action: 'west-delay' | 'reset', arrival?: number) {
   setSaving(true)
   setApprovalError('')
 
   try {
-    const response = await fetch(`/api/demo/${action}`, { method: 'POST' })
+    const response = await fetch(`/api/demo/${action}`, {
+      method: 'POST',
+      ...(arrival === undefined ? {} : {
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ arrival }),
+      }),
+    })
 
     if (!response.ok) {
       const result = await response.json()
@@ -173,12 +178,11 @@ async function runDemoAction(action: 'west-delay' | 'reset') {
   </button>
 </div>
 
-{westDelayed && (
+{westDelayed && westOffer &&(
   <div role="status">
     <span className="badge">10:30 AM · Courier delay</span>
     <p>
-      West moved its arrival from noon to 2:00 PM. BayRelay kept
-      RO-1043 in its existing slot and recalculated the pump repair.
+        West moved its arrival from noon to {dateTime(westOffer.arrival)}.
     </p>
   </div>
 )}
@@ -186,7 +190,11 @@ async function runDemoAction(action: 'west-delay' | 'reset') {
 
       {error && <p role="alert">Couldn’t load recovery options.</p>}
       {!error && options.length === 0 && <p role="status">Calculating recovery options…</p>}
-      <SupplierNotePanel />
+      <SupplierNotePanel 
+      canApply={!westDelayed && approved?.source === 'West Branch'}
+      saving={saving}
+      onApply={(arrival) => void runDemoAction('west-delay', arrival)}
+      />
       <div className="source-grid">
         {options.map((option) => (
           <button

@@ -11,7 +11,12 @@ type Extraction = {
   }
 }
 
-export default function SupplierNotePanel() {
+export default function SupplierNotePanel({ canApply, saving, onApply }: {
+  canApply: boolean
+  saving: boolean
+  onApply: (arrival: number) => void
+}) {
+  const [arrival, setArrival] = useState('')
   const [note, setNote] = useState(
     'West Branch has one CP-210. Courier can arrive by noon. Delivery costs ₹500.',
   )
@@ -23,6 +28,7 @@ export default function SupplierNotePanel() {
     setBusy(true)
     setError('')
     setResult(null)
+    setArrival('')
 
     try {
       const response = await fetch('/api/ai/supplier-note', {
@@ -77,6 +83,31 @@ export default function SupplierNotePanel() {
             <li>Delivery fee: {result.facts.fee_inr === null ? 'Not stated' : `₹${result.facts.fee_inr}`}</li>
           </ul>
           {result.facts.evidence && <blockquote>{result.facts.evidence}</blockquote>}
+          {result.facts.part_number?.toUpperCase() === 'CP-210' &&
+  result.facts.arrival_text &&
+  /\bWest Branch\b/i.test(note) && (
+    <div className="schedule-heading">
+      <label>
+        Confirm West Branch’s new arrival today
+        <input
+          type="time"
+          value={arrival}
+          onChange={(event) => setArrival(event.target.value)}
+        />
+      </label>
+      <button
+        type="button"
+        disabled={!canApply || saving || !arrival}
+        onClick={() => {
+          const [hour, minute] = arrival.split(':').map(Number)
+          onApply(hour * 60 + minute)
+        }}
+      >
+        {saving ? 'Applying…' : 'Apply reviewed arrival'}
+      </button>
+      {!canApply && <small>This action requires an active West Branch approval before a delay is recorded.</small>}
+    </div>
+  )}
         </div>
       )}
     </section>

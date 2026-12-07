@@ -4,7 +4,7 @@ from contextlib import closing
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from planner import recovery_options
 from shortage import detect_shortages
@@ -18,6 +18,8 @@ DB_PATH = Path(__file__).with_name("bayrelay.sqlite")
 class ApprovalRequest(BaseModel):
     source: str
 
+class WestDelayRequest(BaseModel):
+    arrival: int = Field(ge=0, lt=1440, strict=True)
 
 def open_db():
     db = sqlite3.connect(DB_PATH, timeout=5)
@@ -45,11 +47,12 @@ def current_options(db):
     if row is None:
         return recovery_options()
 
-    previous = json.loads(row[0])
+    event = json.loads(row[0])
+    previous = event.get("plan", event)
     routine_start = previous["routine_start"]
 
     return recovery_options(
-        west_arrival=840,
+        west_arrival=event.get("west_arrival", 840),
         now=630,
         locked_routine_start=routine_start if routine_start <= 630 else None,
     )
@@ -114,24 +117,38 @@ def approve_plan(request: ApprovalRequest):
 
 
 @app.post("/api/demo/west-delay")
-def simulate_west_delay():
+def simulate_west_delay(request: WestDelayRequest | None = None):
+    arrival = request.arrival if request is not None else 840
+
     with closing(open_db()) as db, db:
         db.execute("BEGIN IMMEDIATE")
 
-        if db.execute("SELECT id FROM disruption WHERE id = 1").fetchone():
-            return {"message": "West courier delay already recorded."}
+        existing = db.execute(
+            "SELECT previous_plan FROM disruption WHERE id = 1"
+        ).fetchone()
+        if existing:
+            if json.loads(existing[0]).get("west_arrival", 840) == arrival:
+                return {"message": "West courier delay already recorded."}
+            raise HTTPException(409, "Reset the demo before applying another delay.")
 
         row = db.execute(
             "SELECT plan_json FROM approval WHERE id = 1"
         ).fetchone()
-        if row is None or json.loads(row[0])["source"] != "West Branch":
-            raise HTTPException(409, "Approve West Branch before simulating its delay.")
+        if row is None:
+            raise HTTPException(409, "Approve West Branch first.")
 
-        db.execute("INSERT INTO disruption VALUES (1, ?)", (row[0],))
+        previous = json.loads(row[0])
+        if previous["source"] != "West Branch":
+            raise HTTPException(409, "Approve West Branch first.")
+        if arrival <= previous["arrival"]:
+            raise HTTPException(400, "Enter an arrival later than West's approved ETA.")
+
+        event = {"plan": previous, "west_arrival": arrival}
+        db.execute("INSERT INTO disruption VALUES (1, ?)", (json.dumps(event),))
         db.execute("DELETE FROM approval WHERE id = 1")
 
-        return {"message": "West delayed to 2:00 PM. Review a revised plan."}
-
+    return {"message": "West arrival updated. Review the revised plan."}
+    
 @app.post("/api/demo/reset")
 def reset_demo():
     with closing(open_db()) as db, db:
