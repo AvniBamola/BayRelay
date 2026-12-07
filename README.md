@@ -12,15 +12,7 @@
 
 ![BayRelay's original workshop artwork showing a black sports car under red garage lighting](frontend/src/crimson-workshop.webp)
 
-<p align="center">
-  <img alt="React" src="https://img.shields.io/badge/React-20232A?style=flat-square&amp;logo=react&amp;logoColor=61DAFB">
-  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&amp;logo=typescript&amp;logoColor=white">
-  <img alt="Vite" src="https://img.shields.io/badge/Vite-5039C4?style=flat-square&amp;logo=vite&amp;logoColor=white">
-  <img alt="Python" src="https://img.shields.io/badge/Python-3776AB?style=flat-square&amp;logo=python&amp;logoColor=white">
-  <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-007E75?style=flat-square&amp;logo=fastapi&amp;logoColor=white">
-  <img alt="SQLite" src="https://img.shields.io/badge/SQLite-165C7D?style=flat-square&amp;logo=sqlite&amp;logoColor=white">
-  <img alt="Groq" src="https://img.shields.io/badge/Groq-C43E2C?style=flat-square">
-</p>
+<p align="center"><strong>React · TypeScript · Vite · Python · FastAPI · SQLite · Groq</strong></p>
 
 ## The 4:00 PM pickup
 
@@ -61,11 +53,6 @@ The demo dashboard includes **seven repair orders, three initially at-risk picku
 | **Demo access, FAQs & Settings** | Try the Service advisor and Parts coordinator profiles. Search help topics or change the start page, density, and motion preferences. |
 
 The console uses charcoal surfaces, crimson actions, mint for positive status, and amber for pickup risk. Status labels keep the meaning visible alongside the color.
-
-![Charcoal workspace](https://img.shields.io/badge/Workspace-101013?style=flat-square)
-![Crimson actions](https://img.shields.io/badge/Action-A40A20?style=flat-square)
-![Mint on-track status](https://img.shields.io/badge/On%20track-A4F1C8?style=flat-square)
-![Amber pickup risk](https://img.shields.io/badge/Pickup%20risk-FFD098?style=flat-square)
 
 ## How it works
 
