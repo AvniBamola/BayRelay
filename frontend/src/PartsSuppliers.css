@@ -1,0 +1,125 @@
+.bay-sourcing-cases,
+.bay-sourcing-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: .65rem;
+}
+
+.bay-shell .bay-sourcing-cases button {
+  display: grid;
+  align-content: start;
+  gap: .35rem;
+  padding: .75rem;
+  border: 1px solid var(--bay-rule);
+  border-radius: .55rem;
+  background: var(--bay-bg);
+  color: var(--bay-ink);
+  text-align: left;
+}
+
+.bay-shell .bay-sourcing-cases button:not([aria-pressed="true"]):hover {
+  background: var(--bay-lift);
+}
+
+.bay-shell .bay-sourcing-cases button[aria-pressed="true"] {
+  border-color: var(--bay-accent);
+  background: linear-gradient(135deg, #46242d, var(--bay-panel) 80%);
+  box-shadow: 0 0 .9rem #ff546226;
+}
+
+.bay-sourcing-cases :is(span, small) {
+  font-size: .73rem;
+  color: var(--bay-soft);
+}
+
+.bay-sourcing-cases button[aria-pressed="true"] span {
+  color: var(--bay-accent);
+}
+
+.bay-sourcing-metrics {
+  margin: .85rem 0 0;
+}
+
+.bay-sourcing-metrics div {
+  padding: .7rem .75rem;
+  border: 1px solid var(--bay-rule);
+  border-radius: .45rem;
+  background: var(--bay-bg);
+}
+
+.bay-sourcing :is(dt, .bay-sourcing-count) {
+  color: var(--bay-soft);
+  font-size: .76rem;
+}
+
+.bay-sourcing dd {
+  margin: .22rem 0 0;
+  font-weight: 650;
+}
+
+.bay-sourcing dd[data-tone="good"] { color: var(--bay-good); }
+.bay-sourcing dd[data-tone="risk"] { color: var(--bay-risk); }
+
+.bay-sourcing-quote-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .55rem;
+}
+
+.bay-sourcing .bay-quote-table {
+  min-width: 42rem;
+}
+
+.bay-sourcing-count {
+  margin: .65rem 0 0;
+}
+
+.bay-sourcing-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: .9rem;
+}
+
+.bay-sourcing-decision {
+  border-color: #63404a;
+  background: linear-gradient(130deg, #301d23, var(--bay-panel) 70%);
+}
+
+.bay-sourcing-decision > strong {
+  display: block;
+  margin-top: .6rem;
+  font-size: 1.3rem;
+}
+
+.bay-sourcing-decision dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: .8rem;
+  margin: .7rem 0;
+}
+
+.bay-sourcing-decision p {
+  margin: .75rem 0 0;
+  font-size: .8rem;
+  line-height: 1.5;
+}
+
+.bay-shell .bay-supplier-note .bay-note-intro {
+  margin: .4rem 0 .65rem;
+  font-size: .82rem;
+}
+
+.bay-shell .bay-supplier-note .bay-note-presets {
+  margin: 0 0 .85rem;
+}
+
+.bay-shell .bay-supplier-note .bay-note-presets button {
+  margin: 0;
+}
+
+@media (max-width: 900px) {
+  .bay-sourcing-cases,
+  .bay-sourcing-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bay-sourcing-summary { grid-template-columns: minmax(0, 1fr); }
+}

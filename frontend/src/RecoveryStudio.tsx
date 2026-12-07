@@ -1,98 +1,23 @@
 import { useEffect, useState } from 'react'
-import ActivityTimeline from './ActivityTimeline'
-import CustomerUpdate from './CustomerUpdate'
-import DeliveryStatus from './DeliveryStatus'
+import PartsSuppliers from './PartsSuppliers'
+import RecoveryHandoff from './RecoveryHandoff'
+import RecoveryTimeline from './RecoveryTimeline'
+import { dateTime, pickupTiming, PICKUP, routineOverlapsFixedJob, rupees } from './recoveryPlan'
+import type { Option, Plan, RecoveryActivity } from './recoveryPlan'
 import SupplierNotePanel from './SupplierNotePanel'
 import './RecoveryDecision.css'
 
 export type RecoveryView = 'suppliers' | 'recovery' | 'approvals' | 'customer' | 'activity'
-
-type Offer = {
-  source: string
-  arrival: number
-  cost: number
-}
-
-type Plan = Offer & {
-  status: 'proposed'
-  repair_start: number
-  repair_end: number
-  routine_start: number
-  late_minutes: number
-}
-
-type Option = Plan | (Offer & { status: 'rejected'; reason: string })
-
-const DAY = 1440
-const OPEN = 540
-const SPAN = 480
-const PICKUP = 960
-const rupees = new Intl.NumberFormat('en-IN', {
-  style: 'currency',
-  currency: 'INR',
-  maximumFractionDigits: 0,
-})
-
-function clock(minutes: number) {
-  const hour = Math.floor(minutes / 60) % 24
-  const minute = String(minutes % 60).padStart(2, '0')
-  return `${hour % 12 || 12}:${minute} ${hour < 12 ? 'AM' : 'PM'}`
-}
-
-function dateTime(minutes: number) {
-  return `${minutes >= DAY ? 'Tomorrow, ' : ''}${clock(minutes)}`
-}
-
-function pickupTiming(plan: Plan) {
-  const buffer = PICKUP - plan.repair_end
-
-  if (buffer === 0) return 'No pickup buffer'
-  if (buffer > 0) return `${buffer} min before pickup`
-
-  const late = -buffer
-  if (late < 60) return `${late} min after pickup`
-
-  const hours = Math.floor(late / 60)
-  const minutes = late % 60
-  const duration = minutes ? `${hours} hr ${minutes} min` : `${hours} hr`
-  return `${duration} after pickup`
-}
-
-function Lane({ label, start, end, shade, showPickup }: {
-  label: string
-  start: number
-  end: number
-  shade: string
-  showPickup: boolean
-}) {
-  return (
-    <div className="schedule-row">
-      <div className="decision-lane-label">
-        <strong>{label}</strong>
-        <small>{clock(start)}–{clock(end)}</small>
-      </div>
-      <div className="schedule-track" aria-hidden="true">
-        <span
-          className={`schedule-bar ${shade}`}
-          style={{
-            left: `${((start - OPEN) / SPAN) * 100}%`,
-            width: `${((end - start) / SPAN) * 100}%`,
-          }}
-        />
-        {showPickup && <span className="decision-deadline" />}
-      </div>
-    </div>
-  )
-}
 
 export default function RecoveryStudio({ view }: { view: RecoveryView }) {
   const [options, setOptions] = useState<Option[]>([])
   const [source, setSource] = useState('')
   const [original, setOriginal] = useState(false)
   const [error, setError] = useState(false)
-  const [approved, setApproved] = useState<Plan | null | undefined>(undefined)
+  const [activity, setActivity] = useState<RecoveryActivity>()
   const [saving, setSaving] = useState(false)
   const [approvalError, setApprovalError] = useState('')
+  const approved = activity?.approved_plan
 
   useEffect(() => {
     const controller = new AbortController()
@@ -113,15 +38,15 @@ export default function RecoveryStudio({ view }: { view: RecoveryView }) {
   useEffect(() => {
     const controller = new AbortController()
 
-    fetch('/api/approval', { signal: controller.signal })
+    fetch('/api/activity', { signal: controller.signal })
       .then((response) => {
-        if (!response.ok) throw new Error('Could not load the saved approval.')
+        if (!response.ok) throw new Error('Could not load the recovery status.')
         return response.json()
       })
-      .then(setApproved)
+      .then(setActivity)
       .catch(() => {
         if (!controller.signal.aborted) {
-          setApprovalError('Could not load the saved approval. Refresh to retry.')
+          setApprovalError('Could not load the recovery status. Refresh to retry.')
         }
       })
 
@@ -145,7 +70,11 @@ export default function RecoveryStudio({ view }: { view: RecoveryView }) {
         return
       }
 
-      setApproved(result)
+      setActivity((current) => current && {
+        ...current,
+        approved_plan: result,
+        delivery_requested: false,
+      })
     } catch {
       setApprovalError('Could not reach the server. Refresh to check the saved approval.')
     } finally {
@@ -171,6 +100,7 @@ export default function RecoveryStudio({ view }: { view: RecoveryView }) {
         throw new Error(result.detail ?? 'The demo action failed.')
       }
 
+      if (action === 'reset') window.location.hash = '#recovery'
       window.location.reload()
     } catch (error) {
       setApprovalError(error instanceof Error ? error.message : 'The demo action failed.')
@@ -204,8 +134,21 @@ export default function RecoveryStudio({ view }: { view: RecoveryView }) {
   const deliveryTradeoff = feeDifference === 0
     ? 'Same delivery fee'
     : rupees.format(Math.abs(feeDifference)) + (feeDifference > 0 ? ' extra delivery cost' : ' lower delivery cost')
-  const tomorrow = !original && !!plan && plan.repair_start >= DAY
+  const originalSupplier = plans.find((option) => option.source === 'Original supplier')
   const needsOptions = view === 'suppliers' || view === 'recovery' || view === 'approvals'
+
+  if (approved && routineOverlapsFixedJob(approved.routine_start)) {
+    return (
+      <section className="bay-panel" aria-labelledby="bay-schedule-review">
+        <h2 id="bay-schedule-review">Saved demo plan overlaps RO-1041</h2>
+        <p>Reset the demo to clear the saved approval and delivery request, then review the corrected schedule.</p>
+        <button className="bay-flow-button" type="button" disabled={saving} onClick={() => void runDemoAction('reset')}>
+          {saving ? 'Resetting…' : 'Reset demo'}
+        </button>
+        {approvalError && <p role="alert">{approvalError}</p>}
+      </section>
+    )
+  }
 
   return (
     <div className={view === 'recovery' ? 'studio decision-studio' : 'studio'} style={{ borderTop: 0, marginTop: 0, paddingTop: 0 }}>
@@ -215,33 +158,13 @@ export default function RecoveryStudio({ view }: { view: RecoveryView }) {
         <p role="status">Calculating recovery options…</p>
       )}
 
-      <div hidden={view !== 'suppliers'}>
+      <div hidden={view !== 'suppliers'} className="bay-view-stack">
+        <PartsSuppliers options={options} plan={plan} onSelect={selectSource} />
         <SupplierNotePanel
           canApply={!westDelayed && approved?.source === 'West Branch'}
           saving={saving}
           onApply={(arrival) => void runDemoAction('west-delay', arrival)}
         />
-        <div className="source-grid">
-          {options.map((option) => (
-            <button
-              key={option.source}
-              type="button"
-              className="source-card"
-              disabled={option.status === 'rejected'}
-              aria-pressed={option.source === plan?.source}
-              onClick={() => selectSource(option.source)}
-            >
-              <strong>{option.source}</strong>
-              <span>{dateTime(option.arrival)} arrival · ₹{option.cost}</span>
-              <span>
-                {option.status === 'rejected'
-                  ? option.reason
-                  : `Ready ${dateTime(option.repair_end)}`}
-              </span>
-            </button>
-          ))}
-        </div>
-        {plan && <p><a href="#recovery">Review selected schedule</a></p>}
       </div>
 
       {view === 'recovery' && (
@@ -272,7 +195,7 @@ export default function RecoveryStudio({ view }: { view: RecoveryView }) {
                 <strong>{approved?.source ?? recommended.source}</strong>
               </div>
               <div>
-                <span>Estimated ready</span>
+                <span>{approved ? 'Approved ready estimate' : 'Recommended ready estimate'}</span>
                 <strong>{dateTime((approved ?? recommended).repair_end)}</strong>
                 <small>{pickupTiming(approved ?? recommended)}</small>
               </div>
@@ -316,7 +239,7 @@ export default function RecoveryStudio({ view }: { view: RecoveryView }) {
                     ) : (
                       <span className="decision-option-meta">
                         <strong>{dateTime(option.repair_end)} ready</strong>
-                        <small className={option.late_minutes > 0 ? 'decision-option-warning' : undefined}>
+                        <small data-pickup={option.late_minutes > 0 ? 'late' : option.repair_end === PICKUP ? 'tight' : 'good'}>
                           {pickupTiming(option)}
                         </small>
                       </span>
@@ -328,49 +251,18 @@ export default function RecoveryStudio({ view }: { view: RecoveryView }) {
 
             <section className="decision-panel decision-schedule" aria-labelledby="decision-schedule-title">
               <div className="decision-panel-heading">
-                <h3 id="decision-schedule-title">Workshop schedule</h3>
+                <h3 id="decision-schedule-title">Delivery &amp; workshop schedule</h3>
                 {plan && (
-                  <button type="button" className="decision-button" onClick={() => setOriginal(!original)}>
-                    {original ? 'Show proposed' : 'Show original'}
-                  </button>
+                  <div className="recovery-schedule-toggle" role="group" aria-label="Schedule view">
+                    <button type="button" className="decision-button" aria-pressed={!original} onClick={() => setOriginal(false)}>Selected plan</button>
+                    <button type="button" className="decision-button" aria-pressed={original} onClick={() => setOriginal(true)}>Original booking</button>
+                  </div>
                 )}
               </div>
 
               {plan && (
                 <>
-                  <p className="decision-schedule-status">
-                    {original ? 'Original schedule · Pump slot blocked by missing part' : plan.source + ' · ' + pickupTiming(plan)}
-                  </p>
-                  <div className="schedule-scroll" tabIndex={0} aria-label="Workshop timeline">
-                    <div className="schedule">
-                      <div className="schedule-row">
-                        <strong>{tomorrow ? 'Tomorrow' : 'Today'}</strong>
-                        <div className="schedule-hours">
-                          {['9 AM', '11 AM', '1 PM', '3 PM', '5 PM'].map((hour) => (
-                            <span key={hour}>{hour}</span>
-                          ))}
-                        </div>
-                      </div>
-                      {!tomorrow && <Lane label="RO-1041 · Fixed" start={540} end={660} shade="fixed" showPickup />}
-                      {!tomorrow && (
-                        <Lane
-                          label="RO-1043 · Routine"
-                          start={original ? 780 : plan.routine_start}
-                          end={(original ? 780 : plan.routine_start) + 60}
-                          shade="routine"
-                          showPickup
-                        />
-                      )}
-                      <Lane
-                        label="RO-1042 · Pump"
-                        start={original ? 600 : plan.repair_start % DAY}
-                        end={original ? 720 : plan.repair_end % DAY}
-                        shade={original ? 'decision-blocked' : plan.late_minutes > 0 ? 'decision-late' : 'pump'}
-                        showPickup={!tomorrow}
-                      />
-                    </div>
-                  </div>
-                  {!tomorrow && <p className="decision-legend">4:00 PM promised pickup</p>}
+                  <RecoveryTimeline plan={plan} original={original} originalSupplier={originalSupplier} />
 
                   <div className="decision-actions">
                     {approved ? (
@@ -380,7 +272,12 @@ export default function RecoveryStudio({ view }: { view: RecoveryView }) {
                       </>
                     ) : approved === null ? (
                       <>
-                        <span>{plan.source} · {rupees.format(plan.cost)} delivery</span>
+                        <span>
+                          {original ? 'Switch to Selected plan to review approval.'
+                            : plan.late_minutes > 0 ? 'This plan misses pickup. Choose an on-time option to approve.'
+                            : plan.repair_end === PICKUP ? 'This plan meets pickup with no buffer.'
+                            : 'Review the delivery ETA and workshop slot before approving.'}
+                        </span>
                         <button
                           type="button"
                           className="decision-primary"
@@ -397,6 +294,9 @@ export default function RecoveryStudio({ view }: { view: RecoveryView }) {
             </section>
           </div>
 
+          {!approved && !westDelayed && recommended?.source === 'West Branch' && (
+            <p className="decision-schedule-status">For the demo, approve West Branch, then simulate its courier delay to replan.</p>
+          )}
           <div className="decision-tools">
             <button
               type="button"
@@ -418,54 +318,22 @@ export default function RecoveryStudio({ view }: { view: RecoveryView }) {
         </>
       )}
 
-      <div hidden={view !== 'approvals'}>
-        {approved ? (
-          <>
-            <p role="status" className="badge" style={{ background: '#d2f5df', color: '#174d38' }}>
-              Approved · {approved.source} · Estimated ready {dateTime(approved.repair_end)}
-            </p>
-            <DeliveryStatus
-              key={`${approved.source}:${approved.arrival}`}
-              source={approved.source}
-              arrival={approved.arrival}
-              disabled={saving}
-            />
-            <p><a href="#customer">Open Customer Updates</a></p>
-          </>
-        ) : approved === null && plan ? (
-          <>
-            <p>
-              <strong>{plan.source}</strong> · ₹{plan.cost} delivery · Estimated ready {dateTime(plan.repair_end)}
-            </p>
-            {plan.late_minutes > 0 && <p>This plan misses the 4:00 PM pickup.</p>}
-            {original && <p>Switch to the proposed schedule before approving.</p>}
-            <div className="schedule-heading">
-              <a href="#recovery">Review repair schedule</a>
-              <button
-                type="button"
-                disabled={saving || original || plan.late_minutes > 0}
-                onClick={() => void approve(plan)}
-              >
-                {saving ? 'Saving…' : 'Approve selected recovery'}
-              </button>
-            </div>
-          </>
-        ) : approved === null && options.length > 0 ? (
-          <p>No compatible workshop plan is available to approve.</p>
-        ) : null}
-      </div>
-
-      <div hidden={view !== 'customer'}>
-        {approved ? (
-          <CustomerUpdate key={`${approved.source}:${approved.arrival}`} disabled={saving} />
-        ) : approved === null ? (
-          <p><a href="#approvals">Approve a recovery plan</a> to generate a customer draft.</p>
-        ) : null}
-      </div>
-
-      <div hidden={view !== 'activity'}>
-        <ActivityTimeline approved={approved} />
-      </div>
+      <RecoveryHandoff
+        key={approved ? `${approved.source}:${approved.arrival}` : 'pending'}
+        view={view}
+        activity={activity}
+        selected={plan}
+        recommended={recommended}
+        westPlan={plans.find((option) => option.source === 'West Branch')}
+        originalSupplier={originalSupplier}
+        saving={saving}
+        original={original}
+        statusError={!activity && !!approvalError}
+        onApprove={approve}
+        onDeliveryRecorded={() => setActivity((current) =>
+          current && { ...current, delivery_requested: true },
+        )}
+      />
     </div>
   )
 }

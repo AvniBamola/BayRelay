@@ -1,0 +1,243 @@
+.bay-shell {
+  --bay-access-pink: #ffadb8;
+  --bay-access-border: #69404b;
+}
+
+.bay-shell main.bay-login {
+  display: grid;
+  grid-template-columns: minmax(22rem, .85fr) minmax(0, 1.15fr);
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0;
+  padding: 0;
+  background: #101014;
+}
+
+.bay-login-entry {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  padding: clamp(1.4rem, 6vw, 5rem) clamp(1.15rem, 5vw, 5rem);
+  background: radial-gradient(ellipse at 0 0, #301a24, transparent 48%), #131317;
+}
+
+.bay-login-inner { width: min(100%, 25rem); }
+.bay-shell .bay-login-inner > .bay-brand { min-height: 2.2rem; font-size: 1.4rem; }
+.bay-login h1 {
+  margin: 1.5rem 0 .45rem;
+  font-size: clamp(1.85rem, 4vw, 2.9rem);
+  letter-spacing: -.055em;
+  line-height: 1.08;
+}
+.bay-login-inner > p { margin: 0; font-size: .88rem; }
+.bay-login-form { display: grid; gap: .48rem; margin-top: 1.4rem; }
+.bay-login-form > label:not(.bay-check) { margin-top: .28rem; font-size: .8rem; font-weight: 680; }
+
+.bay-login-profiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .25rem;
+  padding: .22rem;
+  border: 1px solid var(--bay-rule);
+  border-radius: .65rem;
+  background: #101015;
+  margin-bottom: .4rem;
+}
+
+.bay-shell :is(.bay-login-profiles button, .bay-password button, .bay-access-secondary) {
+  padding: .58rem .72rem;
+  border: 1px solid var(--bay-rule);
+  border-radius: .44rem;
+  background: #232229;
+  color: var(--bay-ink);
+}
+.bay-shell .bay-login-profiles button { border-color: transparent; background: transparent; color: var(--bay-soft); }
+.bay-shell :is(.bay-login-profiles button, .bay-faq-categories button)[aria-pressed="true"] {
+  border-color: var(--bay-access-border);
+  background: #3a2531;
+  color: #ffdee4;
+}
+
+.bay-shell .bay-login-form :is(input[type="email"], input[type="text"], input[type="password"]) {
+  min-width: 0;
+  width: 100%;
+  min-height: 2.65rem;
+  padding: .62rem .68rem;
+  background: #101015;
+}
+
+.bay-password { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .42rem; }
+.bay-shell .bay-password button { min-width: 3.7rem; }
+
+.bay-shell .bay-check {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  cursor: pointer;
+  font-size: .8rem;
+}
+.bay-check input { width: 1rem; height: 1rem; margin: 0; accent-color: #f98295; }
+.bay-login-form > .bay-check { margin: .5rem 0 .4rem; color: var(--bay-soft); }
+.bay-shell .bay-login-error { margin: .1rem 0 .3rem; color: #ffc0c8; font-size: .82rem; }
+
+.bay-shell .bay-login-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .7rem;
+  padding: .66rem .9rem;
+  border: 1px solid #ff8595;
+  border-radius: .47rem;
+  background: linear-gradient(135deg, #ffadb8, #ff758a);
+  color: #210f15;
+  font-weight: 760;
+}
+.bay-shell .bay-login-primary:hover:not(:disabled) { filter: brightness(1.09); }
+.bay-shell .bay-access-secondary:hover:not(:disabled) { border-color: #9d6472; }
+.bay-shell .bay-login-primary:disabled { opacity: .48; }
+
+.bay-login-help {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .5rem;
+  margin-top: 1.05rem;
+  color: var(--bay-soft);
+  font-size: .77rem;
+}
+
+.bay-login-story {
+  display: flex;
+  align-items: end;
+  min-width: 0;
+  padding: clamp(1.35rem, 5vw, 4.7rem);
+  border-left: 1px solid #50313d;
+  background:
+    linear-gradient(0deg, #100d13 5%, #160e17ec 30%, #160e1733 72%, #160e1752),
+    url('./crimson-workshop.webp') 72% center / cover no-repeat,
+    #21151c;
+}
+.bay-login-story > div { width: min(100%, 38rem); }
+.bay-shell .bay-login-story .bay-login-location {
+  margin: 0;
+  color: var(--bay-access-pink);
+  font: 650 .75rem/1.45 ui-monospace, monospace;
+}
+.bay-login-story h2 {
+  max-width: 15ch;
+  margin: .7rem 0;
+  font-size: clamp(2.1rem, 5vw, 4.7rem);
+  letter-spacing: -.06em;
+  line-height: .98;
+  text-wrap: balance;
+}
+.bay-login-story p { max-width: 39ch; line-height: 1.55; }
+.bay-login-scenario {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, .9fr);
+  gap: .65rem;
+  margin: 1.15rem 0 0;
+}
+.bay-login-scenario > div {
+  padding: .74rem .8rem;
+  border: 1px solid #694352;
+  border-radius: .48rem;
+  background: #211521d9;
+}
+.bay-login-scenario dt { color: #d9bac4; font-size: .74rem; }
+.bay-login-scenario dd { margin: .26rem 0 0; color: var(--bay-ink); font-size: .9rem; font-weight: 700; }
+
+.bay-account-topbar[data-signed-in="false"] .bay-topbar-inner { grid-template-columns: 1fr auto; padding-block: 0; }
+.bay-account-topbar .bay-nav { overflow-x: auto; scrollbar-width: thin; }
+.bay-account-nav { display: flex; align-items: center; gap: .55rem; }
+.bay-account-workshop { display: grid; padding-inline: .3rem; font-size: .74rem; white-space: nowrap; }
+.bay-account-workshop small { color: var(--bay-soft); font-size: .69rem; }
+.bay-shell .bay-account-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.1rem;
+  padding: .3rem .54rem;
+  border: 1px solid var(--bay-rule);
+  border-radius: .42rem;
+  color: var(--bay-soft);
+  font-size: .8rem;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.bay-shell .bay-account-nav a:is([aria-current="page"], :hover) { border-color: var(--bay-access-border); color: #ffdee4; }
+
+.bay-shell main.bay-access-page { max-width: 1170px; }
+.bay-access-grid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: .9rem; align-items: start; }
+.bay-access-side { display: grid; gap: .9rem; }
+.bay-panel.bay-access-card { padding: clamp(.85rem, 2.5vw, 1.35rem); border-top-color: var(--bay-access-border); }
+.bay-access-card h2 { font-size: 1.08rem; }
+.bay-access-card p { margin: .45rem 0 .8rem; font-size: .86rem; line-height: 1.52; }
+
+.bay-setting {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, .8fr);
+  gap: .25rem .8rem;
+  padding: .84rem 0;
+  border-top: 1px solid var(--bay-rule);
+}
+.bay-setting label { font-weight: 680; font-size: .83rem; }
+.bay-setting small { grid-column: 1; color: var(--bay-soft); font-size: .75rem; line-height: 1.45; }
+.bay-shell .bay-setting select {
+  grid-area: 1 / 2 / 3 / 3;
+  align-self: center;
+  width: 100%;
+  min-width: 0;
+  padding: .58rem .55rem;
+  border: 1px solid var(--bay-rule);
+  border-radius: .42rem;
+  color: var(--bay-ink);
+  background: #17171d;
+  font: inherit;
+  font-size: .8rem;
+}
+.bay-shell .bay-setting select:focus-visible { outline: 2px solid var(--bay-access-pink); outline-offset: 2px; }
+.bay-access-actions { display: flex; flex-wrap: wrap; gap: .55rem; padding-top: .75rem; border-top: 1px solid var(--bay-rule); }
+.bay-shell .bay-setting-feedback { margin-bottom: 0; color: var(--bay-good); }
+
+.bay-access-facts { display: grid; gap: .5rem; margin: .8rem 0; }
+.bay-access-facts div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .28rem .55rem; padding-bottom: .45rem; border-bottom: 1px solid var(--bay-rule); }
+.bay-access-facts dt { font-size: .78rem; color: var(--bay-soft); }
+.bay-access-facts dd { margin: 0; font-size: .82rem; font-weight: 650; overflow-wrap: anywhere; }
+.bay-access-card > a { font-size: .81rem; }
+
+.bay-faq-card > label { display: block; margin: 0 0 .35rem; font-size: .8rem; font-weight: 700; }
+.bay-faq-card > input { width: 100%; }
+.bay-faq-categories { display: flex; flex-wrap: wrap; gap: .42rem; margin-top: .7rem; }
+.bay-faq-list { display: grid; gap: .45rem; }
+.bay-faq-list details { border: 1px solid var(--bay-rule); border-radius: .5rem; background: #18181e; }
+.bay-faq-list details[open] { border-color: var(--bay-access-border); background: #211b24; }
+.bay-faq-list summary { cursor: pointer; padding: .72rem .82rem; font-size: .87rem; font-weight: 670; }
+.bay-faq-list summary::marker { color: var(--bay-access-pink); }
+.bay-faq-list details > p { max-width: 76ch; margin: 0; padding: 0 .82rem .62rem; }
+.bay-faq-list details > a { display: inline-block; margin: 0 .82rem .75rem; font-size: .81rem; }
+.bay-faq-empty { padding: .5rem 0 .25rem; }
+
+.bay-shell[data-density="compact"] main:not(.bay-access-page) :is(.bay-panel, .decision-panel, .bay-flow-panel) { padding: .65rem; }
+.bay-shell[data-density="compact"] .bay-table :is(td, th) { padding-block: .34rem; }
+.bay-shell[data-reduce-motion="true"] *, .bay-shell[data-reduce-motion="true"] *::before, .bay-shell[data-reduce-motion="true"] *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+@media (max-width: 980px) {
+  .bay-account-nav { grid-area: 1 / 2; }
+}
+@media (max-width: 760px) {
+  .bay-shell main.bay-login, .bay-access-grid { grid-template-columns: minmax(0, 1fr); }
+  .bay-login-entry { padding-block: 2.4rem; }
+  .bay-login-story { min-height: 25rem; border-left: 0; border-top: 1px solid #50313d; }
+}
+@media (max-width: 490px) {
+  .bay-account-workshop { display: none; }
+  .bay-setting { grid-template-columns: minmax(0, 1fr); }
+  .bay-shell .bay-setting select { grid-area: auto; margin-top: .3rem; }
+}
