@@ -3,6 +3,7 @@ import ActivityTimeline from './ActivityTimeline'
 import CustomerUpdate from './CustomerUpdate'
 import DeliveryStatus from './DeliveryStatus'
 import SupplierNotePanel from './SupplierNotePanel'
+import './RecoveryDecision.css'
 
 export type RecoveryView = 'suppliers' | 'recovery' | 'approvals' | 'customer' | 'activity'
 
@@ -26,6 +27,11 @@ const DAY = 1440
 const OPEN = 540
 const SPAN = 480
 const PICKUP = 960
+const rupees = new Intl.NumberFormat('en-IN', {
+  style: 'currency',
+  currency: 'INR',
+  maximumFractionDigits: 0,
+})
 
 function clock(minutes: number) {
   const hour = Math.floor(minutes / 60) % 24
@@ -40,30 +46,40 @@ function dateTime(minutes: number) {
 function pickupTiming(plan: Plan) {
   const buffer = PICKUP - plan.repair_end
 
-  if (buffer < 0) return `${-buffer} min after pickup`
-  if (buffer === 0) return 'exactly at pickup'
-  return `${buffer} min before pickup`
+  if (buffer === 0) return 'No pickup buffer'
+  if (buffer > 0) return `${buffer} min before pickup`
+
+  const late = -buffer
+  if (late < 60) return `${late} min after pickup`
+
+  const hours = Math.floor(late / 60)
+  const minutes = late % 60
+  const duration = minutes ? `${hours} hr ${minutes} min` : `${hours} hr`
+  return `${duration} after pickup`
 }
 
-function Lane({ label, start, end, shade }: {
+function Lane({ label, start, end, shade, showPickup }: {
   label: string
   start: number
   end: number
   shade: string
+  showPickup: boolean
 }) {
   return (
     <div className="schedule-row">
-      <strong>{label}</strong>
-      <div className="schedule-track">
+      <div className="decision-lane-label">
+        <strong>{label}</strong>
+        <small>{clock(start)}–{clock(end)}</small>
+      </div>
+      <div className="schedule-track" aria-hidden="true">
         <span
           className={`schedule-bar ${shade}`}
           style={{
             left: `${((start - OPEN) / SPAN) * 100}%`,
             width: `${((end - start) / SPAN) * 100}%`,
           }}
-        >
-          {clock(start)}–{clock(end)}
-        </span>
+        />
+        {showPickup && <span className="decision-deadline" />}
       </div>
     </div>
   )
@@ -184,11 +200,15 @@ export default function RecoveryStudio({ view }: { view: RecoveryView }) {
       (option.source === 'West Branch' || option.source === 'East Branch'),
   )
   const feeDifference = (recommended?.cost ?? 0) - (otherBranch?.cost ?? 0)
+  const minutesRecovered = (otherBranch?.repair_end ?? 0) - (recommended?.repair_end ?? 0)
+  const deliveryTradeoff = feeDifference === 0
+    ? 'Same delivery fee'
+    : rupees.format(Math.abs(feeDifference)) + (feeDifference > 0 ? ' extra delivery cost' : ' lower delivery cost')
   const tomorrow = !original && !!plan && plan.repair_start >= DAY
   const needsOptions = view === 'suppliers' || view === 'recovery' || view === 'approvals'
 
   return (
-    <div className="studio" style={{ borderTop: 0, marginTop: 0, paddingTop: 0 }}>
+    <div className={view === 'recovery' ? 'studio decision-studio' : 'studio'} style={{ borderTop: 0, marginTop: 0, paddingTop: 0 }}>
       {approvalError && <p role="alert">{approvalError}</p>}
       {needsOptions && error && <p role="alert">Couldn’t load recovery options.</p>}
       {needsOptions && !error && options.length === 0 && (
@@ -226,9 +246,161 @@ export default function RecoveryStudio({ view }: { view: RecoveryView }) {
 
       {view === 'recovery' && (
         <>
-          <div className="schedule-heading">
+          <header className="decision-case">
+            <div>
+              <p className="decision-case-id">RO-1042 · Northside Motors</p>
+              <h2>Coolant pump replacement</h2>
+              <p>
+                {westDelayed && westOffer
+                  ? `West Branch’s courier ETA moved from noon to ${dateTime(westOffer.arrival)}.`
+                  : 'The original supplier slipped to tomorrow. The on-hand CP-210 is reserved for RO-1041.'}
+              </p>
+            </div>
+            <div className="decision-case-due">
+              <span>Promised pickup</span>
+              <strong>4:00 PM</strong>
+              <span className="decision-case-state" data-approved={Boolean(approved)}>
+                {approved ? 'Recovery approved' : 'Recovery decision pending'}
+              </span>
+            </div>
+          </header>
+
+          {recommended && otherBranch && (
+            <div className="decision-summary">
+              <div>
+                <span>{approved ? 'Approved supplier' : 'Recommended supplier'}</span>
+                <strong>{approved?.source ?? recommended.source}</strong>
+              </div>
+              <div>
+                <span>Estimated ready</span>
+                <strong>{dateTime((approved ?? recommended).repair_end)}</strong>
+                <small>{pickupTiming(approved ?? recommended)}</small>
+              </div>
+              <div>
+                <span>{recommended.source} vs {otherBranch.source}</span>
+                <strong>{minutesRecovered > 0 ? minutesRecovered + ' min earlier' : 'Same completion time'}</strong>
+                <small>{deliveryTradeoff}</small>
+              </div>
+            </div>
+          )}
+
+          <div className="decision-workspace">
+            <section className="decision-panel" aria-labelledby="decision-options-title">
+              <div className="decision-panel-heading">
+                <h3 id="decision-options-title">Compare suppliers</h3>
+                <a href="#suppliers">Supplier notes</a>
+              </div>
+
+              <div className="decision-options">
+                {options.map((option) => (
+                  <button
+                    key={option.source}
+                    type="button"
+                    className="decision-option"
+                    aria-pressed={option.source === plan?.source}
+                    disabled={option.status === 'rejected'}
+                    onClick={() => selectSource(option.source)}
+                  >
+                    <span className="decision-option-name">
+                      {option.source}
+                      {option.source === (approved?.source ?? recommended?.source) && (
+                        <small>{approved ? 'Approved' : 'Recommended'}</small>
+                      )}
+                    </span>
+                    <span className="decision-option-meta">
+                      <span>{dateTime(option.arrival)} arrival</span>
+                      <span>{rupees.format(option.cost)}</span>
+                    </span>
+                    {option.status === 'rejected' ? (
+                      <span className="decision-option-warning">{option.reason}</span>
+                    ) : (
+                      <span className="decision-option-meta">
+                        <strong>{dateTime(option.repair_end)} ready</strong>
+                        <small className={option.late_minutes > 0 ? 'decision-option-warning' : undefined}>
+                          {pickupTiming(option)}
+                        </small>
+                      </span>
+                    )}
+                  </button>
+                ))}
+              </div>
+            </section>
+
+            <section className="decision-panel decision-schedule" aria-labelledby="decision-schedule-title">
+              <div className="decision-panel-heading">
+                <h3 id="decision-schedule-title">Workshop schedule</h3>
+                {plan && (
+                  <button type="button" className="decision-button" onClick={() => setOriginal(!original)}>
+                    {original ? 'Show proposed' : 'Show original'}
+                  </button>
+                )}
+              </div>
+
+              {plan && (
+                <>
+                  <p className="decision-schedule-status">
+                    {original ? 'Original schedule · Pump slot blocked by missing part' : plan.source + ' · ' + pickupTiming(plan)}
+                  </p>
+                  <div className="schedule-scroll" tabIndex={0} aria-label="Workshop timeline">
+                    <div className="schedule">
+                      <div className="schedule-row">
+                        <strong>{tomorrow ? 'Tomorrow' : 'Today'}</strong>
+                        <div className="schedule-hours">
+                          {['9 AM', '11 AM', '1 PM', '3 PM', '5 PM'].map((hour) => (
+                            <span key={hour}>{hour}</span>
+                          ))}
+                        </div>
+                      </div>
+                      {!tomorrow && <Lane label="RO-1041 · Fixed" start={540} end={660} shade="fixed" showPickup />}
+                      {!tomorrow && (
+                        <Lane
+                          label="RO-1043 · Routine"
+                          start={original ? 780 : plan.routine_start}
+                          end={(original ? 780 : plan.routine_start) + 60}
+                          shade="routine"
+                          showPickup
+                        />
+                      )}
+                      <Lane
+                        label="RO-1042 · Pump"
+                        start={original ? 600 : plan.repair_start % DAY}
+                        end={original ? 720 : plan.repair_end % DAY}
+                        shade={original ? 'decision-blocked' : plan.late_minutes > 0 ? 'decision-late' : 'pump'}
+                        showPickup={!tomorrow}
+                      />
+                    </div>
+                  </div>
+                  {!tomorrow && <p className="decision-legend">4:00 PM promised pickup</p>}
+
+                  <div className="decision-actions">
+                    {approved ? (
+                      <>
+                        <span>Approved plan · {approved.source}</span>
+                        <a className="decision-primary" href="#approvals">View execution</a>
+                      </>
+                    ) : approved === null ? (
+                      <>
+                        <span>{plan.source} · {rupees.format(plan.cost)} delivery</span>
+                        <button
+                          type="button"
+                          className="decision-primary"
+                          disabled={saving || original || plan.late_minutes > 0}
+                          onClick={() => void approve(plan)}
+                        >
+                          {saving ? 'Saving…' : 'Approve selected plan'}
+                        </button>
+                      </>
+                    ) : null}
+                  </div>
+                </>
+              )}
+            </section>
+          </div>
+
+          <div className="decision-tools">
             <button
               type="button"
+              className="decision-button"
               disabled={saving || westDelayed || approved?.source !== 'West Branch'}
               onClick={() => void runDemoAction('west-delay')}
             >
@@ -236,87 +408,13 @@ export default function RecoveryStudio({ view }: { view: RecoveryView }) {
             </button>
             <button
               type="button"
+              className="decision-button"
               disabled={saving || (!approved && !westDelayed)}
               onClick={() => void runDemoAction('reset')}
             >
               Reset demo
             </button>
           </div>
-
-          {westDelayed && westOffer && (
-            <div role="status">
-              <span className="badge">10:30 AM · Courier delay</span>
-              <p>West moved its arrival from noon to {dateTime(westOffer.arrival)}.</p>
-            </div>
-          )}
-
-          {recommended && otherBranch && (
-            <div>
-              <strong>Recommended · {recommended.source}</strong>
-              <p>
-                {recommended.source} is ready at {dateTime(recommended.repair_end)}
-                {' · '}{pickupTiming(recommended)}.
-                {' '}{otherBranch.source} is ready at {dateTime(otherBranch.repair_end)}
-                {' · '}{pickupTiming(otherBranch)}.
-                {' '}
-                {feeDifference === 0
-                  ? 'Both have the same delivery fee.'
-                  : `${recommended.source} costs ₹${Math.abs(feeDifference)} ${
-                    feeDifference > 0 ? 'more' : 'less'
-                  } for delivery.`}
-              </p>
-            </div>
-          )}
-
-          {plan && (
-            <>
-              <label>
-                Preview supplier{' '}
-                <select value={plan.source} onChange={(event) => selectSource(event.target.value)}>
-                  {plans.map((option) => (
-                    <option key={option.source} value={option.source}>{option.source}</option>
-                  ))}
-                </select>
-              </label>
-              <div className="schedule-heading">
-                <strong>
-                  {dateTime(plan.repair_end)} estimated completion ·{' '}
-                  {plan.late_minutes ? 'Misses 4:00 PM pickup' : 'Meets 4:00 PM pickup'}
-                </strong>
-                <button type="button" onClick={() => setOriginal(!original)}>
-                  {original ? 'Show proposed schedule' : 'Show original schedule'}
-                </button>
-              </div>
-              <div className="schedule-scroll">
-                <div className="schedule">
-                  <div className="schedule-row">
-                    <strong>{tomorrow ? 'Tomorrow' : 'Today'}</strong>
-                    <div className="schedule-hours">
-                      {['9 AM', '11 AM', '1 PM', '3 PM', '5 PM'].map((hour) => (
-                        <span key={hour}>{hour}</span>
-                      ))}
-                    </div>
-                  </div>
-                  {!tomorrow && <Lane label="RO-1041 · Fixed" start={540} end={660} shade="fixed" />}
-                  {!tomorrow && (
-                    <Lane
-                      label="RO-1043 · Routine"
-                      start={original ? 780 : plan.routine_start}
-                      end={(original ? 780 : plan.routine_start) + 60}
-                      shade="routine"
-                    />
-                  )}
-                  <Lane
-                    label="RO-1042 · Pump"
-                    start={original ? 600 : plan.repair_start % DAY}
-                    end={original ? 720 : plan.repair_end % DAY}
-                    shade="pump"
-                  />
-                </div>
-              </div>
-              <p><a href="#approvals">{approved ? 'View approved recovery' : 'Review proposed recovery'}</a></p>
-            </>
-          )}
         </>
       )}
 
