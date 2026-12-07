@@ -1,0 +1,186 @@
+.decision-studio {
+  --decision-ink: #142a2e;
+  --decision-soft: #516763;
+  --decision-rule: #dce8e3;
+  --decision-accent: #155d4f;
+  --decision-warning: #96403a;
+  color: var(--decision-ink);
+}
+
+.decision-studio p { color: var(--decision-soft); }
+.decision-studio a { color: var(--decision-accent); font-weight: 650; }
+.decision-studio :is(a, button, [tabindex]):focus-visible {
+  outline: 2px solid #0d766d;
+  outline-offset: 3px;
+}
+
+.decision-case {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 1.25rem;
+  align-items: center;
+  padding: clamp(1rem, 3vw, 1.75rem);
+  border-radius: 1rem;
+  background: #102e31;
+  color: #f0faf5;
+}
+.decision-studio .decision-case p { color: #cbdfd7; margin: 0; }
+.decision-case .decision-case-id { font-size: .82rem; font-weight: 650; }
+.recovery-case .decision-case h2 {
+  font-size: clamp(1.35rem, 3vw, 2rem);
+  line-height: 1.15;
+  margin: .45rem 0 .65rem;
+}
+.decision-case-due {
+  display: grid;
+  justify-items: start;
+  gap: .2rem;
+  padding-left: 1.25rem;
+  border-left: 1px solid #42706a;
+  font-size: .82rem;
+  color: #cbdfd7;
+}
+.decision-case-due strong { font-size: 1.8rem; color: #f0faf5; }
+.decision-case-state { color: #ffdaa1; font-weight: 650; }
+.decision-case-state[data-approved="true"] { color: #a7e8ca; }
+
+.decision-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 1rem 0;
+  border: 1px solid var(--decision-rule);
+  border-radius: .85rem;
+  background: #f2f8f5;
+}
+.decision-summary > div {
+  display: grid;
+  align-content: start;
+  gap: .22rem;
+  padding: .8rem 1rem;
+  min-width: 0;
+}
+.decision-summary > div + div { border-left: 1px solid var(--decision-rule); }
+.decision-summary span, .decision-summary small { color: var(--decision-soft); font-size: .8rem; }
+.decision-summary strong { font-size: clamp(1.05rem, 2.5vw, 1.45rem); }
+
+.decision-workspace {
+  display: grid;
+  grid-template-columns: minmax(225px, .9fr) minmax(0, 1.65fr);
+  gap: .85rem;
+  align-items: start;
+}
+.decision-panel {
+  min-width: 0;
+  padding: .8rem;
+  border: 1px solid var(--decision-rule);
+  border-radius: .85rem;
+  background: #fff;
+}
+.decision-panel-heading, .decision-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+.decision-panel-heading { margin-bottom: .7rem; }
+.decision-panel-heading h3 { margin: 0; font-size: .98rem; }
+.decision-panel-heading a { font-size: .8rem; }
+
+.decision-options { display: grid; gap: .45rem; }
+.decision-option {
+  display: grid;
+  gap: .23rem;
+  width: 100%;
+  padding: .6rem;
+  border: 1px solid var(--decision-rule);
+  border-radius: .55rem;
+  background: #fff;
+  text-align: left;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.decision-option:hover:enabled { border-color: #4b9b85; }
+.decision-option[aria-pressed="true"] { border-color: #3b9278; background: #ecf7f0; }
+.decision-option:disabled { background: #f8f8f7; cursor: default; }
+.decision-option-name, .decision-option-meta {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  column-gap: .6rem;
+  align-items: baseline;
+}
+.decision-option-name { font-weight: 700; font-size: .87rem; }
+.decision-option-name small { color: var(--decision-accent); font-size: .7rem; }
+.decision-option-meta, .decision-option-warning { font-size: .75rem; }
+.decision-option-meta { color: var(--decision-soft); }
+.decision-option-meta small { font-size: inherit; }
+.decision-option-warning { color: var(--decision-warning); font-weight: 650; }
+
+.decision-schedule .schedule { min-width: 440px; padding: .15rem .2rem 0; }
+.decision-schedule .schedule-row { grid-template-columns: 124px 1fr; min-height: 2.55rem; }
+.decision-lane-label { display: grid; gap: .15rem; padding-right: .4rem; }
+.decision-lane-label small { color: var(--decision-soft); font-size: .7rem; white-space: nowrap; }
+.decision-schedule .schedule-track { height: 1.85rem; }
+.decision-schedule .schedule-bar { z-index: 1; overflow: hidden; }
+.decision-schedule-status { margin: .5rem 0; font-size: .84rem; }
+.decision-schedule .decision-deadline {
+  position: absolute;
+  z-index: 2;
+  inset-block: 0;
+  left: 87.5%;
+  border-left: 2px dashed #b8563e;
+  pointer-events: none;
+}
+.decision-schedule .decision-late, .decision-schedule .decision-blocked {
+  background: #f5d8cd;
+  color: #6f312a;
+}
+.decision-legend { margin: .65rem 0; font-size: .75rem; }
+.decision-legend::before {
+  display: inline-block;
+  width: 1rem;
+  margin-inline-end: .4rem;
+  border-top: 2px dashed #b8563e;
+  vertical-align: middle;
+  content: '';
+}
+.decision-actions {
+  margin-top: .75rem;
+  padding-top: .7rem;
+  border-top: 1px solid var(--decision-rule);
+  font-size: .86rem;
+  font-weight: 650;
+}
+
+.decision-button, .decision-primary {
+  display: inline-flex;
+  align-items: center;
+  padding: .47rem .68rem;
+  border: 1px solid #b7cdc4;
+  border-radius: .46rem;
+  background: #fff;
+  color: var(--decision-ink);
+  font: inherit;
+  font-size: .8rem;
+  font-weight: 650;
+  cursor: pointer;
+  text-decoration: none;
+}
+.decision-studio .decision-primary {
+  border-color: #155d4f;
+  background: #155d4f;
+  color: #fff;
+}
+.decision-studio button:disabled { opacity: .63; cursor: default; }
+.decision-tools { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .85rem; }
+
+@media (max-width: 800px) {
+  .decision-workspace { grid-template-columns: 1fr; }
+}
+@media (max-width: 540px) {
+  .decision-case, .decision-summary { grid-template-columns: 1fr; }
+  .decision-case-due { border-left: 0; padding-left: 0; }
+  .decision-summary > div + div { border-left: 0; border-top: 1px solid var(--decision-rule); }
+}

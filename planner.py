@@ -1,6 +1,8 @@
 DAY = 24 * 60
 PICKUP = 16 * 60
 RECEIVING = 30
+FIXED_WORKSHOP_SLOT = (540, 660)
+ROUTINE_DURATION = 60
 
 # Riya and Bay 2 are available from 10 AM to noon and 1 PM to 5 PM.
 TODAY_WINDOWS = [(600, 720), (780, 1020)]
@@ -12,6 +14,8 @@ WORKSHOP_WINDOWS = TODAY_WINDOWS + [
 OFFERS = [
     ("West Branch", "CP-210", 720, 500),
     ("East Branch", "CP-210", 780, 900),
+    ("North Branch", "CP-210", 810, 700),
+    ("South Branch", "CP-210", 855, 650),
     ("QuickSupply", "CP-211", 600, 300),
     ("Original supplier", "CP-210", DAY + 540, 100),
 ]
@@ -22,15 +26,22 @@ def possible_starts(windows, duration):
         yield from range(opening, closing - duration + 1, 15)
 
 
+def overlaps_fixed_job(start, end):
+    fixed_start, fixed_end = FIXED_WORKSHOP_SLOT
+    return start < fixed_end and end > fixed_start
+
+
 def recovery_options(west_arrival=720, now=540, locked_routine_start=None):
     options = []
 
-    if locked_routine_start is not None:
+    if locked_routine_start is not None and not overlaps_fixed_job(
+        locked_routine_start, locked_routine_start + ROUTINE_DURATION
+    ):
         routine_starts = [locked_routine_start]
     else:
         routine_starts = [
-            start for start in possible_starts(TODAY_WINDOWS, 60)
-            if start >= now
+            start for start in possible_starts(TODAY_WINDOWS, ROUTINE_DURATION)
+            if start >= now and not overlaps_fixed_job(start, start + ROUTINE_DURATION)
         ]
 
     for source, part, arrival, cost in OFFERS:
@@ -52,7 +63,7 @@ def recovery_options(west_arrival=720, now=540, locked_routine_start=None):
             })
             continue
 
-        # Both jobs share the same technician and bay.
+        # The fixed job and both planned jobs share the technician and bay.
         earliest_start = max(now, arrival + RECEIVING)
         candidates = []
 
@@ -61,9 +72,11 @@ def recovery_options(west_arrival=720, now=540, locked_routine_start=None):
                 continue
 
             repair_end = repair_start + 120
+            if overlaps_fixed_job(repair_start, repair_end):
+                continue
 
             for routine_start in routine_starts:
-                routine_end = routine_start + 60
+                routine_end = routine_start + ROUTINE_DURATION
                 if routine_end <= repair_start or routine_start >= repair_end:
                     # Prefer the earliest pump repair, then keep the
                     # routine job in its original slot when possible.
