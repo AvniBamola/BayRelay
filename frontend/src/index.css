@@ -80,3 +80,10 @@ p { color: #54645e; }
 .fixed { background: #e3e9ed; }
 .routine { background: #dfebfb; }
 .pump { background: #aee9cc; }
+
+.supplier-note { margin: 18px 0; padding: 18px; background: #f4effc; border: 1px solid #e3d9f3; border-radius: 14px; }
+.supplier-note h3 { margin-top: 0; }
+.supplier-note label { display: block; font-weight: 600; }
+.supplier-note textarea { display: block; box-sizing: border-box; width: 100%; margin: 6px 0 10px; padding: 10px; font: inherit; border: 1px solid #cbbddb; border-radius: 8px; resize: vertical; }
+.supplier-note button { padding: 8px 14px; font: inherit; font-weight: 700; color: #412869; background: #e5d8fa; border: 1px solid #cbb8e5; border-radius: 8px; }
+.supplier-note blockquote { margin: 12px 0 0; padding-left: 12px; border-left: 3px solid #ac91cf; }

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-
+import SupplierNotePanel from './SupplierNotePanel'
 type Offer = {
   source: string
   arrival: number
@@ -59,6 +59,9 @@ export default function RecoveryStudio() {
   const [source, setSource] = useState('')
   const [original, setOriginal] = useState(false)
   const [error, setError] = useState(false)
+  const [approved, setApproved] = useState<Plan | null | undefined>(undefined)
+  const [saving, setSaving] = useState(false)
+  const [approvalError, setApprovalError] = useState('')
 
   useEffect(() => {
     const controller = new AbortController()
@@ -74,6 +77,71 @@ export default function RecoveryStudio() {
     return () => controller.abort()
   }, [])
 
+
+  useEffect(() => {
+  const controller = new AbortController()
+
+  fetch('/api/approval', { signal: controller.signal })
+    .then((response) => {
+      if (!response.ok) throw new Error('Could not load the saved approval.')
+      return response.json()
+    })
+    .then(setApproved)
+    .catch(() => {
+      if (!controller.signal.aborted) {
+        setApprovalError('Could not load the saved approval. Refresh to retry.')
+      }
+    })
+
+  return () => controller.abort()
+}, [])
+
+async function approve(selected: Plan) {
+  setSaving(true)
+  setApprovalError('')
+
+  try {
+    const response = await fetch('/api/approval', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ source: selected.source }),
+    })
+    const result = await response.json()
+
+    if (!response.ok) {
+      setApprovalError(result.detail ?? 'Could not approve this plan.')
+      return
+    }
+
+    setApproved(result)
+  } catch {
+    setApprovalError('Could not reach the server. Refresh to check the saved approval.')
+  } finally {
+    setSaving(false)
+  }
+}
+  const westDelayed = options.some(
+  (option) => option.source === 'West Branch' && option.arrival === 840,
+)
+
+async function runDemoAction(action: 'west-delay' | 'reset') {
+  setSaving(true)
+  setApprovalError('')
+
+  try {
+    const response = await fetch(`/api/demo/${action}`, { method: 'POST' })
+
+    if (!response.ok) {
+      const result = await response.json()
+      throw new Error(result.detail ?? 'The demo action failed.')
+    }
+
+    window.location.reload()
+  } catch (error) {
+    setApprovalError(error instanceof Error ? error.message : 'The demo action failed.')
+    setSaving(false)
+  }
+}
   const plans = options
     .filter((option): option is Plan => option.status === 'proposed')
     .sort((a, b) =>
@@ -87,11 +155,38 @@ export default function RecoveryStudio() {
   return (
     <section className="studio">
       <h2>Recovery Studio</h2>
+      <div className="schedule-heading">
+  <button
+    type="button"
+    disabled={saving || westDelayed || approved?.source !== 'West Branch'}
+    onClick={() => void runDemoAction('west-delay')}
+  >
+    Simulate courier delay
+  </button>
+
+  <button
+    type="button"
+    disabled={saving || (!approved && !westDelayed)}
+    onClick={() => void runDemoAction('reset')}
+  >
+    Reset demo
+  </button>
+</div>
+
+{westDelayed && (
+  <div role="status">
+    <span className="badge">10:30 AM · Courier delay</span>
+    <p>
+      West moved its arrival from noon to 2:00 PM. BayRelay kept
+      RO-1043 in its existing slot and recalculated the pump repair.
+    </p>
+  </div>
+)}
       <p>Compare demo supplier quotes and the repair slots they make possible.</p>
 
       {error && <p role="alert">Couldn’t load recovery options.</p>}
       {!error && options.length === 0 && <p role="status">Calculating recovery options…</p>}
-
+      <SupplierNotePanel />
       <div className="source-grid">
         {options.map((option) => (
           <button
@@ -145,6 +240,24 @@ export default function RecoveryStudio() {
           </div>
         </>
       )}
+      {approvalError && <p role="alert">{approvalError}</p>}
+
+{approved ? (
+  <p role="status" className="badge" style={{ background: '#d2f5df', color: '#174d38' }}>
+    Approved · {approved.source} · Estimated ready {dateTime(approved.repair_end)}
+  </p>
+) : approved === null && plan ? (
+  <div className="schedule-heading">
+    <span>{plan.source} · ₹{plan.cost} delivery</span>
+    <button
+      type="button"
+      disabled={saving || original || plan.late_minutes > 0}
+      onClick={() => void approve(plan)}
+    >
+      {saving ? 'Saving…' : 'Approve selected recovery'}
+    </button>
+  </div>
+) : null}
     </section>
   )
 }
